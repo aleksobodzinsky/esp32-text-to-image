@@ -13,7 +13,7 @@
 
 ## Что нужно
 
-- Плата на **ESP32-S3** с **8 МБ flash** и **PSRAM** (quad SPI, от 2 МБ). Проверено на ESP32-S3 (QFN56) со встроенной PSRAM на 2 МБ.
+- Плата на **ESP32-S3** с **4 МБ flash** и **PSRAM** (quad SPI, от 2 МБ). Проверено на ESP32-S3 (QFN56) со встроенной PSRAM на 2 МБ.
 - USB-кабель. Подключайте к порту **USB** (встроенный USB-Serial/JTAG), а не к порту UART.
 - Python 3.9+.
 
@@ -29,13 +29,20 @@ pip install esptool -r host/requirements.txt
 
 **2. Прошейте плату** (порт: `COM5` на Windows, `/dev/ttyACM0` на Linux, `/dev/cu.usbmodem101` на macOS)
 
+Вариант А (раздельные файлы):
 ```bash
-esptool.py --chip esp32s3 -p PORT -b 921600 write_flash \
+esptool.py --chip esp32s3 -p PORT -b 921600 write-flash --flash_size 4MB \
   0x0      bin/bootloader.bin \
-  0x8000   bin/partition-table.bin \
-  0x10000  bin/tti_esp.bin \
-  0x200000 bin/model.bin
+  0x8000   bin/partition-table-4mb.bin \
+  0x10000  bin/tti_esp_4mb.bin \
+  0xD0000  bin/model.bin
 ```
+
+Вариант Б (единый образ):
+```bash
+esptool.py --chip esp32s3 -p PORT -b 921600 write-flash 0x0 bin/esp32s3ditMerged.bin
+```
+
 
 Прошивка с весами займёт около 40 секунд.
 
@@ -96,24 +103,24 @@ GEN <seed> <steps> <cfg> <shift> <dual> <fast> <pie>|<промпт>\n
 
 ## Сборка из исходников
 
-Нужен [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.3.2/esp32s3/get-started/) v5.3.
+Для компиляции потребуется фреймворк [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.3.2/esp32s3/get-started/) v5.3. Перед началом сборки в настройках (`idf.py menuconfig`) задайте размер флеш-памяти **4 MB** и укажите разметку разделов под 4 МБ (`partitions_4mb.csv`).
 
 ```bash
 cd firmware
 idf.py set-target esp32s3
 idf.py build
 idf.py -p PORT flash
-esptool.py --chip esp32s3 -p PORT -b 921600 write_flash 0x200000 ../bin/model.bin
+python -m esptool --chip esp32s3 -p PORT -b 921600 write-flash 0xD0000 ../bin/model.bin
 ```
 
-Веса лежат в отдельном разделе `model` (0x200000) и не стираются при перепрошивке приложения.
+Веса модели записываются в отдельный раздел по смещению `0xD0000` и сохраняются при последующей перепрошивке основного кода.
 
 ## Структура
 
-```
-bin/        готовые бинарники: загрузчик, таблица разделов, прошивка, веса модели
-firmware/   исходники прошивки (ESP-IDF): engine.c — весь инференс, dot_s3.S — PIE-ядро
-host/       клиент для ПК: отправляет промпт и показывает картинку
+```text
+bin/        бинарные файлы под 4 МБ (загрузчик, разметка разделов, приложение, веса и единый образ esp32s3ditMerged.bin)
+firmware/   исходный код прошивки на базе ESP-IDF (движок инференса и ассемблерные оптимизации PIE)
+host/       скрипт для компьютера, передающий промпт по USB и выводящий результат
 ```
 
 ## Лицензия и данные
