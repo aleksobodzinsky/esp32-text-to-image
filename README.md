@@ -103,7 +103,7 @@ GEN <seed> <steps> <cfg> <shift> <dual> <fast> <pie>|<промпт>\n
 
 ## Сборка из исходников
 
-Для компиляции потребуется фреймворк [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.3.2/esp32s3/get-started/) v5.3. Перед началом сборки в настройках (`idf.py menuconfig`) задайте размер флеш-памяти **4 MB** и укажите разметку разделов под 4 МБ (`partitions_4mb.csv`).
+Для компиляции потребуется фреймворк [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.3.2/esp32s3/get-started/) v5.3. 
 
 ```bash
 cd firmware
